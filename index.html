@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Simple Calculator</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+    body{display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#0f172a;color:#e6eef8}
+    .calc{width:320px;background:linear-gradient(180deg,#0b1220,#071029);border-radius:12px;padding:18px;box-shadow:0 8px 30px rgba(2,6,23,0.7)}
+    .display{height:64px;background:rgba(255,255,255,0.03);border-radius:8px;padding:12px;font-size:28px;display:flex;align-items:center;justify-content:flex-end;overflow:hidden}
+    .keys{margin-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    button{height:56px;border-radius:8px;border:0;background:#0b1220;color:#e6eef8;font-size:18px;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,0.35)}
+    button.op{background:#1f2937;color:#fff}
+    button.equal{grid-column:span(2;background:#059669}
+    button.clear{background:#dc2626}
+    button:active{transform:translateY(1px)}
+    .small{font-size:14px;opacity:0.8}
+  </style>
+</head>
+<body>
+  <div class="calc" role="application" aria-label="Simple calculator">
+    <div id="display" class="display" aria-live="polite">0</div>
+    <div class="keys">
+      <button class="clear" data-action="clear">C</button>
+      <button data-action="plusminus">±</button>
+      <button data-action="percent">%</button>
+      <button class="op" data-action="/">÷</button>
+
+      <button data-num="7">7</button>
+      <button data-num="8">8</button>
+      <button data-num="9">9</button>
+      <button class="op" data-action="*">×</button>
+
+      <button data-num="4">4</button>
+      <button data-num="5">5</button>
+      <button data-num="6">6</button>
+      <button class="op" data-action="-">−</button>
+
+      <button data-num="1">1</button>
+      <button data-num="2">2</button>
+      <button data-num="3">3</button>
+      <button class="op" data-action="+">+</button>
+
+      <button data-num="0" style="grid-column:span(2);text-align:left;padding-left:24px">0</button>
+      <button data-num=".">.</button>
+      <button class="equal" data-action="=">=</button>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const display = document.getElementById('display');
+      let first = null;
+      let operator = null;
+      let waitingForNew = false;
+
+      function updateDisplay(text){ display.textContent = String(text).slice(0,18); }
+
+      function inputDigit(d){
+        if(waitingForNew){ updateDisplay(d); waitingForNew=false; }
+        else{
+          const cur = display.textContent === '0' ? d : display.textContent + d;
+          updateDisplay(cur);
+        }
+      }
+
+      function inputDot(){
+        if(waitingForNew){ updateDisplay('0.'); waitingForNew=false; return; }
+        if(!display.textContent.includes('.')) display.textContent += '.';
+      }
+
+      function clearAll(){ first = null; operator = null; waitingForNew=false; updateDisplay('0'); }
+
+      function toggleSign(){ if(display.textContent==='0') return; updateDisplay( String(parseFloat(display.textContent) * -1) ); }
+
+      function percent(){ updateDisplay( String(parseFloat(display.textContent)/100) ); }
+
+      function compute(a, b, op){
+        a = parseFloat(a); b = parseFloat(b);
+        if(op === '+') return a + b;
+        if(op === '-') return a - b;
+        if(op === '*') return a * b;
+        if(op === '/') return b === 0 ? 'Error' : a / b;
+        return b;
+      }
+
+      document.querySelectorAll('button').forEach(btn => btn.addEventListener('click', e => {
+        const num = btn.getAttribute('data-num');
+        const act = btn.getAttribute('data-action');
+        if(num !== null){
+          if(num === '.' ) inputDot(); else inputDigit(num);
+          return;
+        }
+        if(act === 'clear'){ clearAll(); return; }
+        if(act === 'plusminus'){ toggleSign(); return; }
+        if(act === 'percent'){ percent(); return; }
+        if(act === '='){
+          if(operator && first !== null){ const result = compute(first, display.textContent, operator); updateDisplay(result); first = null; operator = null; waitingForNew=true; }
+          return;
+        }
+        // operator pressed
+        if(!waitingForNew){
+          if(first === null){ first = display.textContent; }
+          else if(operator){ const result = compute(first, display.textContent, operator); updateDisplay(result); first = String(result); }
+        }
+        operator = act;
+        waitingForNew = true;
+      }));
+
+      // simple keyboard support
+      window.addEventListener('keydown', e => {
+        if((/\d/).test(e.key)) document.querySelector(`button[data-num='${e.key}']`)?.click();
+        else if(e.key === '.') document.querySelector(`button[data-num='.']`)?.click();
+        else if(e.key === 'Enter' || e.key === '=') document.querySelector(`button[data-action='=']`)?.click();
+        else if(e.key === '+'||e.key === '-'||e.key === '*'||e.key === '/') document.querySelector(`button[data-action='${e.key}']`)?.click();
+        else if(e.key === 'Backspace'){
+          const cur = display.textContent;
+          updateDisplay(cur.length>1 ? cur.slice(0,-1) : '0');
+        }
+        else if(e.key.toLowerCase() === 'c') document.querySelector(`button[data-action='clear']`)?.click();
+      });
+
+    })();
+  </script>
+</body>
+</html>
